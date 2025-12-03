@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bravaneu Comercial - Oficial</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5; }
+        header { background-color: #0a3d62; color: white; padding: 20px; text-align: center; }
+        nav { background-color: #1e3799; padding: 10px; display: flex; justify-content: center; gap: 20px; }
+        nav a { color: white; text-decoration: none; font-weight: bold; }
+        .banner { background-color: #82ccdd; padding: 40px; text-align: center; font-size: 24px; font-weight: bold; }
+        .content { padding: 20px; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .product { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); text-align: center; cursor:pointer; }
+        .product button { padding: 10px; width: 100%; border: none; background-color: #1e3799; color: white; border-radius: 5px; cursor: pointer; }
+        #loginModal, #detailModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; }
+        .login-box, .detail-box { background: white; padding: 20px; width: 350px; border-radius: 10px; }
+        #cart { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        footer { background-color: #0a3d62; color: white; padding: 20px; text-align: center; margin-top: 30px; }
+    </style>
+</head>
+<body id="body">
+<header>
+    <h1>Bravaneu Comercial</h1>
+    <p>Qualidade, confiança e proximidade</p>
+</header>
+
+<nav>
+    <a href="#home">Home</a>
+    <a href="#produtos">Produtos</a>
+    <a href="#carrinho">Carrinho</a>
+    <a href="#contactos">Contactos</a>
+    <a href="#login" onclick="openLogin()">Login VIP</a>
+</nav>
+
+<div style="text-align:right; padding:10px; margin-right:20px;">
+    <button onclick="toggleDarkMode()" style="padding:8px 15px; background:#333; color:white; border:none; border-radius:5px; cursor:pointer;">Dark Mode</button>
+</div>
+
+<div style="padding:20px; text-align:center;">
+    <input id="searchBar" type="text" placeholder="Pesquisar produtos..." style="width:60%; padding:10px; border-radius:5px; border:1px solid #ccc;">
+    <button onclick="searchProducts()" style="padding:10px 20px; background:#1e3799; color:white; border:none; border-radius:5px; cursor:pointer;">Pesquisar</button>
+</div>
+
+<section class="banner">Bem-vindo ao E-commerce Oficial da Bravaneu Comercial</section>
+
+<section class="content" id="produtos">
+    <h2>Produtos em Destaque</h2>
+    <div>
+        <button onclick="filterCategory('todos')">Todos</button>
+        <button onclick="filterCategory('alimentar')">Alimentar</button>
+        <button onclick="filterCategory('limpeza')">Limpeza</button>
+        <button onclick="filterCategory('residencial')">Residencial</button>
+    </div>
+    <br>
+    <div class="product-grid" id="productList"></div>
+</section>
+
+<section class="content" id="carrinho">
+    <h2>Carrinho</h2>
+    <div id="cart">Carrinho vazio</div>
+    <h3>Total: <span id="totalAmount">0</span> Kz</h3>
+
+    <h3>Método de Pagamento</h3>
+    <select id="paymentMethod" style="padding:10px; width:250px;">
+        <option value="multicaixa">Multicaixa Express</option>
+        <option value="tpa">TPA no Local</option>
+        <option value="transferencia">Transferência Bancária</option>
+    </select>
+    <br><br>
+    <button onclick="finalizarCompra()" style="padding:10px 20px; background:#0a3d62; color:white; border:none; border-radius:5px; cursor:pointer;">Finalizar Compra</button>
+</section>
+
+<div id="notifyBox" style="position:fixed; bottom:20px; right:20px; background:#1e3799; color:white; padding:15px; border-radius:5px; display:none;">Mensagem</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal">
+    <div class="login-box">
+        <h3>Login VIP</h3>
+        <input type="text" placeholder="Email" style="width:100%; padding:8px;"><br><br>
+        <input type="password" placeholder="Senha" style="width:100%; padding:8px;"><br><br>
+        <button onclick="closeLogin()" style="width:100%; padding:10px; background:#1e3799; color:white; border:none;">Entrar</button>
+    </div>
+</div>
+
+<!-- DETALHES DO PRODUTO -->
+<div id="detailModal">
+    <div class="detail-box" id="detailContent"></div>
+    <button onclick="closeDetails()" style="position:absolute; top:20px; right:20px; background:red; color:white; padding:10px; border:none; border-radius:5px;">Fechar</button>
+</div>
+
+<footer>
+    <p>Bravaneu Comercial | Bairro Palanca, Luanda</p>
+    <p>Contactos: +244 923 456 789 | bravaneu@gmail.com</p>
+</footer>
+
+<script>
+const products = [
+    { name: "Arroz 5kg", price: 4500, category: "alimentar" },
+    { name: "Massa Espaguete", price: 1500, category: "alimentar" },
+    { name: "Óleo 1L", price: 1200, category: "alimentar" },
+    { name: "Detergente 1L", price: 900, category: "limpeza" },
+    { name: "Sabão Azul", price: 700, category: "limpeza" },
+    { name: "Baldes 20L", price: 2500, category: "residencial" }
+];
+
+let cart = [];
+
+function showNotify(msg){
+    const box = document.getElementById('notifyBox');
+    box.innerText = msg;
+    box.style.display = 'block';
+    setTimeout(()=> box.style.display='none', 2000);
+}
+
+function toggleDarkMode(){
+    const b = document.getElementById('body');
+    b.style.background = b.style.background === 'black' ? '#f5f5f5' : 'black';
+    b.style.color = b.style.color === 'white' ? 'black' : 'white';
+}
+
+function renderProducts(list){
+    const productList = document.getElementById('productList');
+    productList.innerHTML = '';
+    list.forEach((p, index)=>{
+        productList.innerHTML += `
+            <div class='product' onclick="openDetails(${index})">
+                <h3>${p.name}</h3>
+                <p>Preço: ${p.price} Kz</p>
+                <button onclick="event.stopPropagation(); addToCart(${index})">Adicionar ao Carrinho</button>
+            </div>`;
+    });
+}
+
+renderProducts(products);
+
+function searchProducts(){
+    const term = document.getElementById('searchBar').value.toLowerCase();
+    const filtered = products.filter(p=> p.name.toLowerCase().includes(term));
+    renderProducts(filtered);
+}
+
+function filterCategory(cat){
+    if(cat==='todos'){ renderProducts(products); return; }
+    const filtered = products.filter(p=> p.category===cat);
+    renderProducts(filtered);
+}
+
+function openDetails(index){
+    const p = products[index];
+    const box = document.getElementById('detailContent');
+    box.innerHTML = `
+        <h2>${p.name}</h2>
